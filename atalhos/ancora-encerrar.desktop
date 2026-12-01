@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Âncora encerrar
+Comment=Encerra o Âncora (para de publicar o certificado digital)
+Exec=flatpak kill dev.lukakuuhaku.Ancora
+Icon=dev.lukakuuhaku.Ancora
+Terminal=false
+Categories=Office;

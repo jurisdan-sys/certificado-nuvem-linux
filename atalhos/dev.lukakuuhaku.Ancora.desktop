@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Âncora
+GenericName=Central de Certificados
+Comment=Use o seu token e o seu certificado digital nos navegadores e aplicativos
+Exec=flatpak run --command=ancora dev.lukakuuhaku.Ancora
+Icon=dev.lukakuuhaku.Ancora
+Terminal=false
+Categories=Office;
+Keywords=certificado;token;assinatura;ICP-Brasil;A3;PKCS11;smartcard;
+StartupNotify=true
+X-Flatpak=dev.lukakuuhaku.Ancora

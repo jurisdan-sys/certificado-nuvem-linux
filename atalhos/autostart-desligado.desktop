@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=dev.lukakuuhaku.Ancora
+X-XDP-Autostart=dev.lukakuuhaku.Ancora
+Exec=flatpak run --command=ancora dev.lukakuuhaku.Ancora servir
+X-Flatpak=dev.lukakuuhaku.Ancora
+X-GNOME-Autostart-enabled=false
