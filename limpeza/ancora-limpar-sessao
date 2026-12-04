@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Apaga autorizacoes vencidas do RemoteID (certificado em nuvem no Ancora).
+
+Defeito do RemoteID 0.4.0 a 0.5.3: se passar mais de 24 h sem assinar, ele
+reenvia a autorizacao (sessionToken) vencida; a Certisign responde "Codigo de
+autenticacao expirado" e ele nao reconhece essa frase, entao nunca pede o
+e-Token de novo e toda assinatura falha (CKR_FUNCTION_FAILED no Web Signer).
+
+Isto apaga do estado.json as autorizacoes com mais de 15 min (o mesmo prazo que
+o proprio RemoteID usa). Na proxima assinatura ele pede o e-Token.
+Usa a mesma trava do RemoteID (estado.trava) e grava por troca atomica, 0600.
+Nao le nem mostra senha, token ou dados do certificado.
+"""
+import fcntl
+import json
+import os
+import sys
+import time
+
+ESTADO = os.path.expanduser(
+    "~/.var/app/dev.lukakuuhaku.Ancora/.local/state/remoteid/estado.json")
+VALIDADE_S = 15 * 60
+
+
+def main():
+    if not os.path.exists(ESTADO):
+        return 0
+    trava = os.open(os.path.splitext(ESTADO)[0] + ".trava", os.O_WRONLY | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(trava, fcntl.LOCK_EX)
+        with open(ESTADO, encoding="utf-8") as f:
+            estado = json.load(f)
+        sessoes = estado.get("sessoes") or {}
+        agora = time.time()
+        vencidas = [k for k, s in sessoes.items()
+                    if agora - (s.get("emitido_em") or s.get("visto_em") or 0) > VALIDADE_S]
+        if not vencidas:
+            print("Nenhuma autorizacao vencida.")
+            return 0
+        for k in vencidas:
+            del sessoes[k]
+        tmp = ESTADO + ".tmp-limpar-%d" % os.getpid()
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(estado, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, ESTADO)
+        print("Autorizacoes vencidas apagadas: %d. A proxima assinatura pede o e-Token." % len(vencidas))
+        return 0
+    finally:
+        os.close(trava)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

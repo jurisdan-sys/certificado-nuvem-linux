@@ -2,7 +2,7 @@
 
 Instala e configura o certificado **em nuvem da Certisign (RemoteID)** no Linux Mint, para entrar no **e-SAJ** pelo **Chrome** e pelo **Firefox**. Serve também para um PC recém-formatado.
 
-**Funcionou em:** Linux Mint 22.3 de 64 bits, e-SAJ do TJSP, Chrome e Firefox 161, em 01/12/2026. Outros sistemas e tribunais não foram testados.
+**Funcionou em:** Linux Mint 22.3 de 64 bits, e-SAJ do TJSP, Chrome e Firefox 161, em 01/12/2026. Atualizado em 04/12/2026 com as correções de [Defeitos conhecidos](#defeitos-conhecidos). Outros sistemas e tribunais não foram testados.
 
 > ⚠️ **Leia antes de usar**
 > - O RemoteID para Linux **não é oficial da Certisign**, segundo o autor. O RemoteID recebe **a senha da sua conta**. Use por sua conta e risco.
@@ -34,7 +34,7 @@ O instalador coloca, nas versões que funcionaram:
 - a base GNOME: arquivos que o Âncora usa para abrir, baixados do Flathub (a loja de programas do Flatpak). Ela também fica congelada quando só o Âncora a usa;
 - o **Âncora 0.1.0** e o **RemoteID 0.4.0**, pelas cópias deste projeto, **sem atualização automática**;
 - o **programa** Web Signer 2.15.0, do site oficial da Softplan;
-- o ajuste que faz a assinatura funcionar no e-SAJ;
+- três ajustes, explicados em [Defeitos conhecidos](#defeitos-conhecidos): assinatura, vídeo e limpeza da autorização vencida;
 - os ícones **Âncora** e **Âncora encerrar** no menu **Escritório**. O Âncora não abre sozinho ao ligar o PC.
 
 ## Passo 2: abrir cada navegador uma vez
@@ -101,13 +101,22 @@ Tem que mostrar **"OK: a chave da nuvem foi aceita"** e terminar com **"Tudo cer
 
 ## Uso no dia a dia
 1. Ao ligar o PC, abra **Menu → Escritório → Âncora** e depois o navegador.
-2. Entre no e-SAJ e digite o e-Token quando a janela do RemoteID pedir.
+2. Entre no e-SAJ e digite o e-Token quando a janela do RemoteID pedir. Se passar mais de 15 minutos sem assinar, ele pede o e-Token de novo: é normal.
 3. Para desligar, use **Âncora encerrar**. Quando ligar o Âncora de novo, feche os navegadores e abra outra vez.
-4. Depois de atualizar o Mint ou a base GNOME, feche os navegadores e, na pasta do projeto, rode:
+4. Depois de atualizar o Mint, reinicie o PC. Não precisa rodar o instalador de novo.
+5. Se algo parar de funcionar, na pasta do projeto rode:
 ```bash
-bash instalar.sh
+bash instalar.sh --conferir
 ```
-   Depois, use **Âncora encerrar**, abra o **Âncora** e abra os navegadores.
+   e siga o que aparecer em **FALTA**.
+
+## Defeitos conhecidos
+O instalador já corrige os quatro abaixo. Rodar `bash instalar.sh` de novo aplica as correções num PC instalado antes de 04/12/2026.
+
+- **Assinatura recusada depois de atualizar o Mint.** O navegador e o Âncora conversam por um "tradutor", o p11-kit. Se as duas pontas tiverem versões diferentes, o e-SAJ recusa a assinatura. O instalador faz o Âncora usar o p11-kit do próprio Mint, então as duas pontas ficam sempre iguais.
+- **Janela do Âncora não abre depois de atualizar o driver da placa de vídeo NVIDIA.** O instalador faz o Âncora desenhar a janela sem a placa de vídeo.
+- **Assinatura falha depois de mais de 24 horas sem usar.** É um defeito do RemoteID (existe na 0.4.0 e na 0.5.3): ele reenvia uma autorização vencida e não pede o e-Token. O instalador liga uma limpeza automática, ao entrar no computador e a cada hora, que apaga autorizações com mais de 15 minutos. Por isso o e-Token é pedido de novo depois desse tempo.
+- **Atualizações da base GNOME.** O instalador antigo voltava a base para a versão de 01/12. Agora ele não mexe numa base já instalada. Os ajustes acima tiram do Âncora as duas peças da base que já quebraram a assinatura e a janela (p11-kit e vídeo).
 
 ## O que tem neste projeto
 | Arquivo ou pasta | Para quê |
@@ -118,6 +127,7 @@ bash instalar.sh
 | `codigo-fonte/ancora-0.1.0/` | código do Âncora: [LLawli/flatpak-adv-br](https://github.com/LLawli/flatpak-adv-br), ramo `ancora`, commit `c9717cdd77ff16220c976491ee7b0397b81aa5a5` |
 | `codigo-fonte/remoteid-0.4.0/` | código do RemoteID: [LLawli/RemoteID-linux](https://github.com/LLawli/RemoteID-linux), versão `v0.4.0`, commit `e3a0e4c15b626ad3ce490923c0b57d2060b64887` |
 | `atalhos/` | ícones e início automático desligado |
+| `limpeza/` | limpeza automática da autorização vencida (ver [Defeitos conhecidos](#defeitos-conhecidos)) |
 | `ThawteTLSRSACAG1.pem` | certificado intermediário público da DigiCert que o site da Softplan não envia. Vale até 02/11/2027 |
 
 O Âncora e o RemoteID usam a licença **GPL-3.0**. O texto está no arquivo `LICENSE` de cada pasta de `codigo-fonte/`. O Web Signer é da Softplan e vem do site oficial dela.
@@ -139,6 +149,9 @@ flatpak mask --user --remove dev.lukakuuhaku.Ancora//
 ```bash
 flatpak mask --user --remove dev.lukakuuhaku.Ancora.Driver.RemoteID//
 ```
+```bash
+systemctl --user disable --now ancora-limpar-sessao.timer
+```
 Se o instalador mostrou **"Base GNOME: congelada"**:
 ```bash
 flatpak mask --user --remove org.gnome.Platform//51
@@ -146,4 +159,4 @@ flatpak mask --user --remove org.gnome.Platform//51
 ```bash
 sudo apt-get remove softplan-websigner
 ```
-Depois, remova as extensões dos navegadores e, se quiser, apague `dev.lukakuuhaku.Ancora.desktop` e `ancora-encerrar.desktop` em `~/.local/share/applications/`, `dev.lukakuuhaku.Ancora.desktop` em `~/.config/autostart/` e a pasta `~/.local/share/ancora-p11kit-025`.
+Depois, remova as extensões dos navegadores e, se quiser, apague `dev.lukakuuhaku.Ancora.desktop` e `ancora-encerrar.desktop` em `~/.local/share/applications/`, `dev.lukakuuhaku.Ancora.desktop` em `~/.config/autostart/`, `ancora-limpar-sessao` em `~/.local/bin/`, `ancora-limpar-sessao.service` e `ancora-limpar-sessao.timer` em `~/.config/systemd/user/` e a pasta `~/.local/share/ancora-p11kit-sistema`.

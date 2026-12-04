@@ -1,0 +1,10 @@
+[Unit]
+Description=Ancora/RemoteID: confere autorizacao vencida a cada hora e ao entrar
+
+[Timer]
+OnStartupSec=15s
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

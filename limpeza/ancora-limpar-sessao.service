@@ -1,0 +1,6 @@
+[Unit]
+Description=Ancora/RemoteID: apaga autorizacao vencida para a assinatura pedir o e-Token
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/ancora-limpar-sessao
